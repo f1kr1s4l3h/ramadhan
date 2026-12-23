@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalkulator Haid & Qadha Ramadan</title>
+<meta name="claude:search" content="Kalkulator berbahasa Indonesia untuk menghitung lama haid, jumlah puasa Ramadan yang wajib di-qadha, dan tanggal mulai puasa kembali. Pengguna mengisi tanggal dan jam mulai serta suci, melihat rincian per hari, lalu menyimpan riwayat siklus. Tampilan krem dengan aksen merah bata dan hijau toska. Nama lain: menstruation and Ramadan fasting qadha calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@700&family=Manrope:wght@400;500;600&family=Red+Hat+Mono:wght@500;600&display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fdf9f3; --surface:#f7f3ed; --card:#fff; --line:#dec0ba;
+  --ink:#1c1c18; --muted:#57423e;
+  --red:#953220; --red-soft:#fbdcd6;
+  --teal:#226962; --teal-ink:#2a6f68; --teal-soft:#abefe6;
+  --alert:#ba1a1a; --alert-soft:#ffdad6;
+  --mono:'Red Hat Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/21px Manrope,system-ui,sans-serif}
+h1,h2,h3,p,dl,dd{margin:0}
+h1,h2{font:700 24px/30px Karla,system-ui,sans-serif;letter-spacing:-.25px}
+h3{font-weight:600;font-size:16px;line-height:24px}
+img{display:block;flex:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.wrap{max-width:1024px;margin:0 auto;padding:24px}
+.muted{color:var(--muted)}
+.small{font-weight:500;font-size:12px;line-height:14px;letter-spacing:.2px;color:var(--muted)}
+.label{display:block;font-weight:600;font-size:12px;line-height:16px;letter-spacing:.2px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:99px;background:var(--teal-soft);color:var(--teal-ink);font-weight:600;font-size:12px;line-height:16px;letter-spacing:.2px}
+.badge.mini{padding:2px 10px;font-weight:500;line-height:14px}
+.badge.alert{background:var(--alert-soft);color:var(--alert)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+
+/* Kepala halaman */
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:16px;align-items:center}
+.logo{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:var(--red)}
+main{display:grid;gap:32px;padding-block:32px!important}
+section{display:grid;gap:16px}
+
+/* Formulir */
+form.card{display:grid;gap:24px;padding:32px}
+.form-head{flex-wrap:nowrap;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.form-head>div:first-child{display:grid;gap:4px}
+.preset{display:grid;gap:4px;width:212px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface);font-weight:600;font-size:12px;line-height:16px;letter-spacing:.2px}
+.chip img{display:none}
+.chip:hover,.btn.plain:hover,.trash:hover{border-color:var(--red)}
+.chip[aria-pressed=true]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.chip[aria-pressed=true] img{display:block}
+.time .chip{padding:4px 11px 5px;background:var(--card);font-weight:500;line-height:15px}
+.time .chip[aria-pressed=true]{background:var(--red-soft)}
+.time .small{margin-right:4px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.panel{display:grid;gap:16px;align-content:start;margin:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.panel h3{display:flex;gap:8px;align-items:center}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field{display:grid;gap:4px;position:relative}
+.field input{width:100%;height:42px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.field input:not([type=text]){font-family:var(--mono);font-weight:500}
+.field input[type=time]{padding-left:40px}
+.field img{position:absolute;left:12px;bottom:13px;pointer-events:none}
+.form-foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:16px;border-top:1px solid var(--line)}
+.form-foot .field{flex:1 1 220px;max-width:320px}
+.form-foot .field input{height:40px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 16px;border:1px solid transparent;border-radius:8px;color:#fff;font-weight:600;line-height:20px;letter-spacing:.1px}
+.btn.plain{background:var(--card);border-color:var(--line);color:var(--ink)}
+.btn.save{background:var(--teal)}
+.btn.go{background:var(--red);padding-inline:24px}
+.btn.save:hover,.btn.go:hover{filter:brightness(.9)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.error{padding:10px 16px;border-radius:8px;background:var(--alert-soft);color:var(--alert);font-weight:600}
+
+/* Hasil */
+#hasil{scroll-margin-top:16px}
+#hasil.stale .three,#hasil.stale .days-card{opacity:.4}
+.metric{display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.metric .label{color:var(--muted)}
+.big{font:600 28px/34px var(--mono);letter-spacing:-.5px}
+.big small{font-weight:500;font-size:14px;line-height:20px;letter-spacing:0;color:var(--muted)}
+.date{font-weight:600;font-size:20px;line-height:28px;color:var(--teal)}
+.red{color:var(--red)}
+.days-card{display:grid;gap:16px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.days{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.days li{min-height:78px;padding:8px;border:1px solid var(--red);border-radius:8px;background:var(--red-soft);color:var(--red);font-weight:500;font-size:12px;line-height:14px;letter-spacing:.2px}
+.days li.suci{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-ink)}
+.days li.isti{border-color:var(--alert);background:var(--card);color:var(--alert)}
+.days div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:4px}
+.days b{font:600 12px/16px var(--mono)}
+.basis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.basis label{display:flex;align-items:center;gap:6px}
+.basis input{height:32px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:500 12px var(--mono)}
+
+/* Riwayat */
+.count{display:inline-grid;place-items:center;min-width:24px;padding:2px 8px;border-radius:99px;background:var(--red);color:#fff;font:500 12px/14px Manrope,sans-serif}
+.title{display:flex;align-items:center;gap:8px}
+#daftar{display:grid;gap:8px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;padding:16px}
+.item .title{flex-wrap:wrap;margin-bottom:4px}
+.item h3{overflow-wrap:anywhere}
+.span{font:500 14px/20px var(--mono);color:var(--muted)}
+.nums{display:flex;align-items:center;gap:16px;flex:none;text-align:right}
+.nums b{display:block;font:600 16px/24px var(--mono);white-space:nowrap}
+.trash{display:grid;place-items:center;width:36px;height:36px;margin-left:8px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.empty{padding:24px;border:1px dashed var(--line);border-radius:12px;text-align:center}
+
+/* Panduan & kaki halaman */
+.tip{display:grid;gap:8px;align-content:start;padding:24px;border-radius:12px;background:var(--surface)}
+footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:16px;align-items:center;width:max-content;max-width:calc(100% - 32px);padding:10px 16px;border-radius:8px;background:var(--ink);color:#fff}
+#toast button{padding:4px;border:0;background:none;color:var(--teal-soft);font-weight:600}
+
+@media(max-width:860px){
+  .pair,.three{grid-template-columns:minmax(0,1fr)}
+  .days{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .metric{justify-content:start}
+}
+@media(max-width:600px){
+  .wrap{padding:16px}
+  main{padding-block:24px!important}
+  form.card,.card{padding:16px}
+  .form-head{flex-wrap:wrap}
+  .preset{width:100%}
+  .chip,.time .chip{min-height:36px}
+  .field input,.form-foot .field input{height:44px;font-size:16px}
+  .field img{bottom:14px}
+  .form-foot .field,.actions,.actions .btn{flex:1 1 100%;max-width:none}
+  .btn{min-height:44px}
+  .days{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .item{flex-wrap:wrap}
+  .nums{width:100%;text-align:left}
+  .trash{width:44px;height:44px;margin-left:auto}
+}
+@media(max-width:380px){.fields{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap row">
+    <div class="brand">
+      <span class="logo"><img src="assets/logo.svg" alt=""></span>
+      <div>
+        <h1>Kalkulator Haid &amp; Qadha Ramadan</h1>
+        <p class="muted">Hitung lama menstruasi, jumlah hari puasa yang wajib di-qadha, dan batas fikih 15 hari.</p>
+      </div>
+    </div>
+    <span class="badge"><img src="assets/badge-fikih.svg" alt="">Patokan Fikih 1–15 Hari</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="card" id="form" novalidate>
+    <div class="row form-head">
+      <div>
+        <h2>Masukkan Jadwal Haid</h2>
+        <p class="muted">Pilih tanggal serta perkiraan waktu mulai dan suci untuk hasil qadha yang akurat.</p>
+      </div>
+      <div class="preset">
+        <span class="small">Preset Durasi Umum</span>
+        <div class="chips" role="group" aria-label="Preset durasi haid">
+          <button type="button" class="chip" data-days="5"><img src="assets/cek.svg" alt="">5 Hari</button>
+          <button type="button" class="chip" data-days="7"><img src="assets/cek.svg" alt="">7 Hari</button>
+          <button type="button" class="chip" data-days="10"><img src="assets/cek.svg" alt="">10 Hari</button>
+          <button type="button" class="chip" data-days="16"><img src="assets/cek.svg" alt="">16 Hari (Uji Batas)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pair">
+      <div class="panel" role="group" aria-labelledby="t-mulai">
+        <h3 id="t-mulai"><img src="assets/tetes.svg" alt="">Mulai Menstruasi</h3>
+        <div class="fields">
+          <label class="field"><span class="label">Tanggal Mulai</span><input type="date" id="tgl-mulai" value="2026-03-04" required></label>
+          <label class="field"><span class="label">Jam Mulai</span><input type="time" id="jam-mulai" value="09:30" required><img src="assets/jam.svg" alt=""></label>
+        </div>
+        <div class="chips time">
+          <span class="small">Patokan waktu:</span>
+          <button type="button" class="chip" data-for="jam-mulai" data-time="04:00">Sebelum Subuh (04:00)</button>
+          <button type="button" class="chip" data-for="jam-mulai" data-time="09:30">Siang Hari (09:30)</button>
+          <button type="button" class="chip" data-for="jam-mulai" data-time="18:15">Setelah Maghrib (18:15)</button>
+        </div>
+      </div>
+      <div class="panel" role="group" aria-labelledby="t-selesai">
+        <h3 id="t-selesai"><img src="assets/teratai.svg" alt="">Selesai (Suci &amp; Mandi Wajib)</h3>
+        <div class="fields">
+          <label class="field"><span class="label">Tanggal Selesai</span><input type="date" id="tgl-selesai" value="2026-03-11" required></label>
+          <label class="field"><span class="label">Jam Suci</span><input type="time" id="jam-selesai" value="04:00" required><img src="assets/jam.svg" alt=""></label>
+        </div>
+        <div class="chips time">
+          <span class="small">Patokan waktu:</span>
+          <button type="button" class="chip" data-for="jam-selesai" data-time="04:00">Sebelum Subuh (04:00)</button>
+          <button type="button" class="chip" data-for="jam-selesai" data-time="07:00">Setelah Subuh (07:00)</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="error" id="error" role="alert" hidden></p>
+
+    <div class="form-foot">
+      <label class="field"><span class="label">Label Catatan (Opsional)</span><input type="text" id="label" maxlength="60" value="Siklus Ramadan Pekan ke-2"></label>
+      <div class="actions">
+        <button type="button" class="btn plain" id="atur-ulang">Atur Ulang</button>
+        <button type="button" class="btn save" id="simpan"><img src="assets/simpan.svg" alt="">Simpan ke Riwayat</button>
+        <button type="submit" class="btn go">Hitung Lama Haid &amp; Qadha</button>
+      </div>
+    </div>
+  </form>
+
+  <section id="hasil" aria-labelledby="t-hasil">
+    <div class="row">
+      <h2 id="t-hasil">Hasil Perhitungan</h2>
+      <span class="badge" id="status"><img src="assets/badge-normal.svg" alt=""><span></span></span>
+    </div>
+    <div class="three" aria-live="polite">
+      <article class="card metric">
+        <span class="label">Total Lama Menstruasi</span>
+        <p class="big red"><span id="r-hari"></span> <small id="r-jam"></small></p>
+        <p class="muted" id="r-rentang"></p>
+      </article>
+      <article class="card metric">
+        <span class="label">Puasa Wajib Di-Qadha</span>
+        <p class="big" id="r-qadha"></p>
+        <p class="muted" id="r-qadha-ket"></p>
+      </article>
+      <article class="card metric">
+        <span class="label">Mulai Puasa Kembali</span>
+        <p class="date" id="r-kembali"></p>
+        <p class="muted" id="r-kembali-ket"></p>
+      </article>
+    </div>
+    <article class="card days-card">
+      <div class="row">
+        <h3>Rincian Harian Selama Periode</h3>
+        <div class="legend small">
+          <span><i style="--c:var(--red)"></i>Haid (Qadha)</span>
+          <span><i style="--c:var(--teal)"></i>Suci / Puasa Sah</span>
+          <span><i style="--c:var(--alert)"></i>Istihadhah (&gt; 15 Hari)</span>
+        </div>
+      </div>
+      <ol class="days" id="hari"></ol>
+      <div class="basis small">
+        <span>Sesuaikan dengan jadwal kotamu:</span>
+        <label>Subuh <input type="time" id="subuh" value="04:30"></label>
+        <label>Maghrib <input type="time" id="maghrib" value="18:00"></label>
+        <span>Semua tanggal dianggap berada di bulan Ramadan.</span>
+      </div>
+    </article>
+  </section>
+
+  <section aria-labelledby="t-riwayat">
+    <div class="title"><h2 id="t-riwayat">Riwayat Siklus Ramadan</h2><span class="count" id="jumlah"></span></div>
+    <div id="daftar"></div>
+  </section>
+
+  <section aria-labelledby="t-panduan">
+    <h2 id="t-panduan">Panduan Ringkas Haid Saat Puasa</h2>
+    <div class="three">
+      <article class="tip"><h3>Batas Minimal &amp; Maksimal</h3><p class="muted">Minimal haid adalah 24 jam (1 hari 1 malam) dan maksimal 15 hari 15 malam. Darah di atas 15 hari dihitung istihadhah dan tetap wajib berpuasa.</p></article>
+      <article class="tip"><h3>Waktu Suci &amp; Subuh</h3><p class="muted">Jika darah berhenti sebelum Subuh dan sempat berniat, puasa hari itu sah meski mandi wajib dilakukan setelah Subuh.</p></article>
+      <article class="tip"><h3>Kewajiban Qadha</h3><p class="muted">Haid yang datang walau beberapa menit sebelum Maghrib tetap membatalkan puasa hari itu dan wajib di-qadha di luar bulan Ramadan.</p></article>
+    </div>
+  </section>
+</main>
+
+<footer><p class="wrap small">Perhitungan mengacu pada kaidah umum fikih Syafi'iyyah &amp; jumhur ulama. Konsultasikan kasus khusus dengan ustadz/ah terpercaya.</p></footer>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Urungkan</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const JAM = 36e5, HARI = 24 * JAM, MAKS = 15 * HARI;
+const BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+// Semua waktu dihitung sebagai UTC supaya bebas dari pergeseran zona waktu.
+const keMs = (tgl, jam = '00:00') => Date.parse(`${tgl}T${jam}:00Z`);
+const keTgl = ms => new Date(ms).toISOString().slice(0, 10);
+const jamMs = jam => { const [h, m] = jam.split(':'); return h * JAM + m * 6e4; };
+const awalHari = ms => Math.floor(ms / HARI) * HARI;
+const fmt = (ms, tahun = true) => {
+  const d = new Date(ms);
+  return `${String(d.getUTCDate()).padStart(2, '0')} ${BULAN[d.getUTCMonth()]}${tahun ? ' ' + d.getUTCFullYear() : ''}`;
+};
+
+/* Aturan: puasa satu hari batal bila haid menyentuh rentang Subuh–Maghrib.
+   Haid dihitung maksimal 15 x 24 jam; sisanya istihadhah. Di bawah 24 jam bukan haid. */
+function hitung(mulai, selesai, subuh, maghrib) {
+  const lama = selesai - mulai;
+  const status = lama < HARI ? 'kurang' : lama > MAKS ? 'lebih' : 'normal';
+  const akhirHaid = status === 'kurang' ? mulai : Math.min(selesai, mulai + MAKS);
+  const hari = [];
+  for (let d = awalHari(mulai); d <= selesai; d += HARI) {
+    const fajar = d + subuh, magrib = d + maghrib;
+    let jenis, ket;
+    if (status !== 'kurang' && mulai < magrib && akhirHaid > fajar) { jenis = 'haid'; ket = 'Haid (wajib qadha)'; }
+    else if (mulai >= magrib) { jenis = 'suci'; ket = 'Mulai setelah Maghrib (puasa sah)'; }
+    else if (selesai <= fajar) { jenis = 'suci'; ket = 'Suci sebelum Subuh (puasa sah)'; }
+    else { jenis = 'isti'; ket = 'Istihadhah (tetap puasa)'; }
+    hari.push({ tgl: d, jenis, ket });
+  }
+  const h = awalHari(akhirHaid);
+  return {
+    status, hari, akhirHaid,
+    jam: Math.round(lama / JAM),
+    total: Math.ceil(lama / HARI),
+    qadha: hari.filter(x => x.jenis === 'haid').length,
+    suciSebelumSubuh: akhirHaid <= h + subuh,
+    kembali: akhirHaid <= h + subuh ? h : h + HARI
+  };
+}
+
+/* ---------- Formulir & hasil ---------- */
+const LABEL_STATUS = { normal: 'Haid Normal (≤ 15 Hari)', lebih: 'Melebihi 15 Hari (Istihadhah)', kurang: 'Kurang dari 24 Jam (Bukan Haid)' };
+let hasil = null;
+
+function periksa() {
+  const v = ['tgl-mulai', 'jam-mulai', 'tgl-selesai', 'jam-selesai', 'subuh', 'maghrib'].map(i => $(i).value);
+  if (v.some(x => !x)) return { galat: 'Lengkapi semua tanggal dan jam terlebih dahulu.' };
+  const mulai = keMs(v[0], v[1]), selesai = keMs(v[2], v[3]), subuh = jamMs(v[4]), maghrib = jamMs(v[5]);
+  if (selesai <= mulai) return { galat: 'Waktu suci harus setelah waktu mulai menstruasi.' };
+  if (selesai - mulai > 60 * HARI) return { galat: 'Rentangnya lebih dari 60 hari. Periksa lagi tanggalnya.' };
+  if (subuh >= maghrib) return { galat: 'Jam Subuh harus lebih awal dari jam Maghrib.' };
+  return { mulai, selesai, ...hitung(mulai, selesai, subuh, maghrib) };
+}
+
+function perbarui() {
+  const r = periksa();
+  hasil = r.galat ? null : r;
+  $('error').hidden = !r.galat;
+  $('error').textContent = r.galat || '';
+  $('simpan').disabled = !hasil;
+  $('hasil').classList.toggle('stale', !hasil);
+
+  const selisih = (keMs($('tgl-selesai').value) - keMs($('tgl-mulai').value)) / HARI;
+  document.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === selisih));
+  document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', $(b.dataset.for).value === b.dataset.time));
+  if (!hasil) return;
+
+  $('status').className = 'badge' + (r.status === 'normal' ? '' : ' alert');
+  $('status').firstElementChild.hidden = r.status !== 'normal';
+  $('status').lastElementChild.textContent = LABEL_STATUS[r.status];
+  $('r-hari').textContent = r.status === 'kurang' ? '< 1 Hari' : r.total + ' Hari';
+  $('r-jam').textContent = `(${r.jam} jam)`;
+  $('r-rentang').textContent = `${fmt(r.mulai)} – ${fmt(r.selesai)}`;
+  $('r-qadha').textContent = r.qadha + ' Hari';
+
+  if (r.status === 'kurang') {
+    $('r-qadha-ket').textContent = 'Darah di bawah 24 jam tidak dihitung haid. Puasa yang terlanjur ditinggalkan tetap wajib di-qadha.';
+    $('r-kembali').textContent = 'Tetap berpuasa';
+    $('r-kembali-ket').textContent = 'Jika darah keluar lagi dalam 15 hari, hitung ulang atau tanyakan kepada ustadz/ah.';
+  } else {
+    $('r-qadha-ket').textContent = r.status === 'lebih'
+      ? 'Dihitung dari 15 hari pertama. Bila punya kebiasaan haid tetap, jumlahnya bisa berbeda; tanyakan kepada ustadz/ah.'
+      : r.suciSebelumSubuh
+        ? 'Suci sebelum Subuh pada hari terakhir; puasa hari tersebut sudah sah dan tidak perlu di-qadha.'
+        : 'Suci setelah lewat Subuh pada hari terakhir; puasa hari tersebut tidak sah dan ikut di-qadha.';
+    $('r-kembali').textContent = fmt(r.kembali);
+    $('r-kembali-ket').textContent = r.status === 'lebih'
+      ? 'Mandi wajib setelah batas 15 hari, lalu tetap berpuasa meski darah masih keluar.'
+      : 'Segera mandi wajib & berniat puasa Ramadan sebelum terbit fajar.';
+  }
+  $('hari').innerHTML = r.hari.map((x, i) =>
+    `<li class="${x.jenis}"><div><b>H-${i + 1}</b><span>${fmt(x.tgl, false)}</span></div>${x.ket}</li>`).join('');
+}
+
+$('form').addEventListener('input', perbarui);
+for (const i of ['subuh', 'maghrib']) $(i).addEventListener('input', perbarui);
+
+$('form').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  if (b.dataset.time) $(b.dataset.for).value = b.dataset.time;
+  else {
+    if (!$('tgl-mulai').value) return $('tgl-mulai').focus();
+    const n = +b.dataset.days;
+    $('tgl-selesai').value = keTgl(keMs($('tgl-mulai').value) + n * HARI);
+    // Jaga agar lamanya tidak melewati jumlah hari pada preset.
+    if ($('jam-selesai').value > $('jam-mulai').value) $('jam-selesai').value = $('jam-mulai').value;
+  }
+  perbarui();
+});
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  perbarui();
+  const tenang = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  (hasil ? $('hasil') : $('error')).scrollIntoView({ behavior: tenang ? 'auto' : 'smooth', block: hasil ? 'start' : 'center' });
+});
+$('atur-ulang').addEventListener('click', () => { $('form').reset(); $('subuh').value = '04:30'; $('maghrib').value = '18:00'; perbarui(); });
+
+/* ---------- Riwayat (tersimpan di browser ini saja) ---------- */
+const KUNCI = 'riwayat-haid-ramadan';
+const CONTOH = [{ id: 1, label: 'Siklus Ramadan Pekan ke-1', mulai: keMs('2026-02-20', '09:30'), selesai: keMs('2026-02-26', '04:00'), total: 6, qadha: 6, status: 'normal' }];
+let riwayat = CONTOH;
+try { const s = JSON.parse(localStorage.getItem(KUNCI)); if (Array.isArray(s)) riwayat = s; } catch {}
+const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+function tampilRiwayat() {
+  try { localStorage.setItem(KUNCI, JSON.stringify(riwayat)); } catch {}
+  $('jumlah').textContent = riwayat.length;
+  const pendek = { normal: 'Haid Normal', lebih: 'Istihadhah', kurang: 'Bukan Haid' };
+  $('daftar').innerHTML = riwayat.map(x => `
+    <article class="card item">
+      <div>
+        <div class="title"><h3>${aman(x.label)}</h3><span class="badge mini${x.status === 'normal' ? '' : ' alert'}">${pendek[x.status] || ''}</span></div>
+        <p class="span">${fmt(x.mulai)} – ${fmt(x.selesai)}</p>
+      </div>
+      <div class="nums">
+        <div><span class="small">Durasi</span><b class="red">${+x.total} Hari</b></div>
+        <div><span class="small">Qadha</span><b>${+x.qadha} Hari</b></div>
+        <button type="button" class="trash" data-id="${+x.id}" aria-label="Hapus catatan ${aman(x.label)}"><img src="assets/hapus.svg" alt=""></button>
+      </div>
+    </article>`).join('') || '<p class="empty muted">Belum ada catatan. Isi jadwal lalu tekan “Simpan ke Riwayat”.</p>';
+}
+
+let waktuToast, urungkan;
+function toast(teks, batal) {
+  $('toast').firstElementChild.textContent = teks;
+  urungkan = batal;
+  $('toast').hidden = false;
+  clearTimeout(waktuToast);
+  waktuToast = setTimeout(() => $('toast').hidden = true, 6000);
+}
+$('toast').lastElementChild.addEventListener('click', () => { riwayat = urungkan; tampilRiwayat(); $('toast').hidden = true; });
+
+$('simpan').addEventListener('click', () => {
+  perbarui();
+  if (!hasil) return;
+  const { mulai, selesai, total, qadha, status } = hasil, lama = riwayat;
+  riwayat = [{ id: Date.now(), label: $('label').value.trim() || `Siklus ${fmt(mulai)}`, mulai, selesai, total, qadha, status }, ...riwayat];
+  tampilRiwayat();
+  toast('Tersimpan ke riwayat.', lama);
+});
+$('daftar').addEventListener('click', e => {
+  const b = e.target.closest('.trash');
+  if (!b) return;
+  const lama = riwayat;
+  riwayat = riwayat.filter(x => x.id !== +b.dataset.id);
+  tampilRiwayat();
+  toast('Catatan dihapus.', lama);
+});
+
+// Pertahankan isian saat halaman dimuat ulang karena versi baru (hanya di claude.ai).
+const ISIAN = ['tgl-mulai', 'jam-mulai', 'tgl-selesai', 'jam-selesai', 'label', 'subuh', 'maghrib'];
+const mulaiHalaman = data => {
+  for (const i of ISIAN) if (typeof data?.[i] === 'string') $(i).value = data[i];
+  perbarui();
+};
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => Object.fromEntries(ISIAN.map(i => [i, $(i).value])));
+mulaiHalaman(hot?.data);
+hot?.ready?.(mulaiHalaman);
+tampilRiwayat();
+}
+</script>
+</body>
+</html>
