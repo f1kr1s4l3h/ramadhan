@@ -132,10 +132,31 @@ form.card{display:grid;gap:24px;padding:32px}
 .trash{display:grid;place-items:center;width:36px;height:36px;margin-left:8px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .empty{padding:24px;border:1px dashed var(--line);border-radius:12px;text-align:center}
 
-.akun{display:grid;gap:12px;padding:16px}
-.akun-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
-.akun-form .field{flex:1 1 220px;max-width:320px}
-.akun p{overflow-wrap:anywhere}
+.akun{padding:16px}
+.akun p{flex:1 1 220px}
+
+/* Masuk & pengaturan */
+.kepala .btn{margin-left:auto}
+.kepala .badge+.btn:not([hidden]){margin-left:0}
+.kepala .brand{flex:1 1 420px}
+#layar{padding-block:48px}
+.masuk-kartu{display:grid;gap:12px;max-width:440px;margin:0 auto;padding:32px}
+.masuk-kartu .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-top:4px}
+#masuk{display:grid;gap:16px;margin-top:4px}
+.masuk-kartu .field input{height:46px;font-size:16px}
+#m-k-sandi input{padding-right:72px}
+.tautan{justify-self:start;padding:4px 0;border:0;background:none;color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.lihat{position:absolute;right:14px;top:29px;text-decoration:none}
+.info{padding:10px 16px;border-radius:8px;background:var(--teal-soft);color:var(--teal-ink);font-weight:600}
+.lewati{display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--line)}
+.lewati .small{text-align:center}
+dialog{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgb(28 28 24/.5)}
+.bagian{display:grid;gap:8px;justify-items:start;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.bagian p{overflow-wrap:anywhere}
+.btn.bahaya{background:var(--alert)}
+.btn.bahaya:hover{filter:brightness(.9)}
+.yakin{display:grid;gap:12px;padding:16px;border-radius:8px;background:var(--alert-soft)}
 
 /* Panduan & kaki halaman */
 .tip{display:grid;gap:8px;align-content:start;padding:24px;border-radius:12px;background:var(--surface)}
@@ -202,7 +223,14 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
   .basis label{display:grid;gap:4px;position:relative}
   .basis input{width:100%;height:44px;padding:0 12px;border-radius:8px;font-size:16px;-webkit-appearance:none;appearance:none}
 
-  .akun-form .field,.akun-form .btn{flex:1 1 100%;max-width:none}
+  .akun .btn{flex:1 1 100%}
+  .kepala{gap:12px}
+  .kepala .brand{flex-basis:100%}
+  .kepala .btn{min-height:36px;padding-block:6px}
+  .kepala>.btn:not([hidden]){margin-left:0}
+  #layar{padding:16px}
+  .masuk-kartu{padding:20px 16px}
+  .masuk-kartu .logo{display:none}
   .item{flex-wrap:wrap}
   .nums{width:100%;gap:24px;text-align:left}
   .trash{width:44px;height:44px;margin-left:auto}
@@ -216,7 +244,7 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
 <body>
 
 <header class="top">
-  <div class="wrap row">
+  <div class="wrap row kepala">
     <div class="brand">
       <span class="logo"><img src="assets/logo.svg" alt=""></span>
       <div>
@@ -225,10 +253,40 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
       </div>
     </div>
     <span class="badge"><img src="assets/badge-fikih.svg" alt="">Patokan Fikih 1–15 Hari</span>
+    <button type="button" class="btn plain" id="buka-atur" hidden>Pengaturan</button>
   </div>
 </header>
 
-<main class="wrap">
+<div class="wrap" id="layar" hidden>
+  <div class="card masuk-kartu">
+    <span class="logo"><img src="assets/logo.svg" alt=""></span>
+    <h2 id="m-judul"></h2>
+    <p class="muted" id="m-ket"></p>
+    <div class="tabs" id="m-tab" role="group" aria-label="Masuk atau daftar">
+      <button type="button" id="m-masuk">Masuk</button>
+      <button type="button" id="m-daftar">Daftar</button>
+    </div>
+    <form id="masuk" novalidate>
+      <label class="field" id="m-k-email"><span class="label">Email</span><input type="email" id="email" name="email" autocomplete="username" placeholder="nama@email.com" autocapitalize="none" spellcheck="false"></label>
+      <div class="field" id="m-k-sandi">
+        <label class="label" for="sandi" id="m-l-sandi">Kata Sandi</label>
+        <input type="password" id="sandi" name="password">
+        <button type="button" class="tautan lihat" id="lihat" aria-pressed="false">Lihat</button>
+        <span class="small" id="m-syarat">Minimal 8 karakter.</span>
+      </div>
+      <p class="error" id="m-galat" role="alert" hidden></p>
+      <p class="info" id="m-info" role="status" hidden></p>
+      <button type="submit" class="btn go" id="kirim"></button>
+    </form>
+    <button type="button" class="tautan" id="lupa">Lupa kata sandi?</button>
+    <div class="lewati">
+      <button type="button" class="btn plain" id="lewati">Lanjut Tanpa Akun</button>
+      <p class="small">Tanpa akun, catatan hanya tersimpan di browser ini dan bisa hilang.</p>
+    </div>
+  </div>
+</div>
+
+<main class="wrap" hidden>
   <div class="mulai-sini">
   <div class="tabs" role="group" aria-label="Pilih cara mencatat">
     <button type="button" id="tab-catat" aria-pressed="true">Catat Haid</button>
@@ -372,19 +430,9 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
   <section aria-labelledby="t-riwayat">
     <div class="title"><h2 id="t-riwayat">Riwayat Siklus Ramadan</h2><span class="count" id="jumlah"></span></div>
     <p class="muted" id="ringkas"></p>
-    <div class="card akun" id="akun" hidden>
-      <form id="masuk" class="akun-form">
-        <label class="field"><span class="label">Simpan riwayat di akunmu</span><input type="email" id="email" autocomplete="email" placeholder="nama@email.com" required></label>
-        <button type="submit" class="btn save" id="kirim">Kirim Link Masuk</button>
-      </form>
-      <div id="sudah-masuk" class="row" hidden>
-        <p>Masuk sebagai <b id="siapa"></b></p>
-        <div class="actions">
-          <button type="button" class="btn save" id="pindah" hidden></button>
-          <button type="button" class="btn plain" id="keluar">Keluar</button>
-        </div>
-      </div>
-      <p class="muted" id="akun-ket" role="status">Tanpa kata sandi: kami kirim link masuk ke emailmu. Tanpa akun, riwayat hanya tersimpan di browser ini.</p>
+    <div class="card akun row" id="akun" hidden>
+      <p class="muted" id="akun-ket"></p>
+      <button type="button" class="btn save" id="akun-aksi"></button>
     </div>
     <div id="daftar"></div>
   </section>
@@ -400,6 +448,27 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
 </main>
 
 <footer><p class="wrap small">Perhitungan mengacu pada kaidah umum fikih Syafi'iyyah &amp; jumhur ulama. Konsultasikan kasus khusus dengan ustadz/ah terpercaya.</p></footer>
+
+<dialog id="atur" aria-labelledby="t-atur">
+  <div class="row"><h2 id="t-atur">Pengaturan</h2><button type="button" class="btn plain" id="tutup-atur">Tutup</button></div>
+  <div class="bagian">
+    <h3>Akun</h3>
+    <p class="muted" id="a-akun"></p>
+    <button type="button" class="btn plain" id="a-aksi"></button>
+  </div>
+  <div class="bagian">
+    <h3>Reset Data</h3>
+    <p class="muted" id="a-reset"></p>
+    <button type="button" class="btn bahaya" id="reset">Hapus Semua Catatan</button>
+    <div id="yakin" class="yakin" hidden>
+      <p><b>Yakin hapus semuanya?</b> Kamu hanya punya beberapa detik untuk mengurungkannya.</p>
+      <div class="actions">
+        <button type="button" class="btn bahaya" id="reset-ya">Ya, Hapus Semua</button>
+        <button type="button" class="btn plain" id="reset-batal">Batal</button>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <div id="toast" role="status" hidden><span></span><button type="button">Urungkan</button></div>
 

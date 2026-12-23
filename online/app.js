@@ -350,62 +350,185 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- Akun ---------- */
-const KET_KELUAR = $('akun-ket').textContent;
-function tampilAkun() {
-  const n = bacaLokal().length;
-  $('masuk').hidden = !!pengguna;
-  $('sudah-masuk').hidden = !pengguna;
-  $('siapa').textContent = pengguna?.email || '';
-  $('pindah').hidden = !n;
-  $('pindah').textContent = `Pindahkan ${n} catatan dari browser ini`;
-  $('akun-ket').textContent = pengguna ? 'Riwayat tersimpan di akunmu dan hanya kamu yang bisa melihatnya.' : KET_KELUAR;
+const LEWATI = 'tanpa-akun';
+const ingat = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
+const pernahLewati = () => { try { return !!localStorage.getItem(LEWATI); } catch { return false; } };
+let layar = 'masuk', mintaMasuk = false;
+
+const LAYAR = {
+  masuk: ['Masuk ke Akunmu', 'Catat haid dan qadha-mu, lalu buka lagi dari perangkat mana pun.', 'Masuk'],
+  daftar: ['Buat Akun Baru', 'Gratis, cukup email dan kata sandi. Pengguna lain tidak bisa melihat catatanmu.', 'Daftar'],
+  lupa: ['Lupa Kata Sandi', 'Masukkan emailmu. Kami kirim link untuk membuat kata sandi baru.', 'Kirim Link'],
+  baru: ['Buat Kata Sandi Baru', 'Masukkan kata sandi baru untuk akunmu.', 'Simpan Kata Sandi']
+};
+const GALAT = {
+  invalid_credentials: 'Email atau kata sandi salah.',
+  email_not_confirmed: 'Email ini belum dikonfirmasi. Buka link konfirmasi yang dikirim ke emailmu.',
+  user_already_exists: 'Email ini sudah terdaftar. Silakan masuk.',
+  email_exists: 'Email ini sudah terdaftar. Silakan masuk.',
+  weak_password: 'Kata sandi terlalu lemah. Pakai yang lebih panjang atau lebih unik.',
+  same_password: 'Kata sandi baru harus berbeda dari yang lama.',
+  email_address_invalid: 'Alamat email tidak valid.',
+  email_address_not_authorized: 'Email dari situs ini belum aktif. Hubungi pengelola situs.',
+  signup_disabled: 'Pendaftaran sedang ditutup.',
+  over_email_send_rate_limit: 'Terlalu banyak email dikirim. Coba lagi sekitar satu jam lagi.',
+  over_request_rate_limit: 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.'
+};
+
+function pesanMasuk(galat, info) {
+  $('m-galat').hidden = !galat; $('m-galat').textContent = galat || '';
+  $('m-info').hidden = !info; $('m-info').textContent = info || '';
+}
+function keLayar(l) {
+  layar = l;
+  [$('m-judul').textContent, $('m-ket').textContent, $('kirim').textContent] = LAYAR[l];
+  $('m-masuk').setAttribute('aria-pressed', l === 'masuk');
+  $('m-daftar').setAttribute('aria-pressed', l === 'daftar');
+  $('m-tab').hidden = l === 'baru';
+  $('m-k-email').hidden = l === 'baru';
+  $('m-k-sandi').hidden = l === 'lupa';
+  $('m-syarat').hidden = l === 'masuk';
+  $('m-l-sandi').textContent = l === 'baru' ? 'Kata Sandi Baru' : 'Kata Sandi';
+  $('sandi').autocomplete = l === 'masuk' ? 'current-password' : 'new-password';
+  $('sandi').value = '';
+  $('lupa').hidden = l !== 'masuk';
+  $('lewati').parentElement.hidden = l === 'baru';
+  pesanMasuk();
 }
 
+function tampilAkun() {
+  const n = bacaLokal().length;
+  const gerbang = db && (layar === 'baru' || (!pengguna && (mintaMasuk || (!pernahLewati() && !n))));
+  $('layar').hidden = !gerbang;
+  document.querySelector('main').hidden = !!gerbang;
+  $('buka-atur').hidden = !!gerbang;
+  $('akun').hidden = !db || (pengguna && !n);
+  $('akun-ket').textContent = pengguna ? `Ada ${n} catatan di browser ini yang belum masuk ke akunmu.` : 'Riwayat hanya tersimpan di browser ini. Masuk supaya tidak hilang.';
+  $('akun-aksi').textContent = pengguna ? 'Pindahkan ke Akun' : 'Masuk atau Daftar';
+  $('a-akun').textContent = pengguna ? `Masuk sebagai ${pengguna.email}. Pengguna lain tidak bisa melihat catatanmu.` : 'Kamu belum masuk. Catatan hanya tersimpan di browser ini.';
+  $('a-aksi').textContent = pengguna ? 'Keluar' : 'Masuk atau Daftar';
+  $('a-aksi').hidden = !db;
+}
+function bukaMasuk() { $('atur').close(); mintaMasuk = true; keLayar('masuk'); tampilAkun(); scrollTo(0, 0); }
+
+async function pindahkan() {
+  $('akun-aksi').disabled = true;
+  const ok = await tambah(bacaLokal());
+  $('akun-aksi').disabled = false;
+  if (!ok) return toast(berjalan() && bacaLokal().some(x => !x.selesai) ? 'Akunmu masih punya haid yang berlangsung. Catat sucinya dulu, lalu coba lagi.' : 'Gagal memindahkan. Catatan di browser ini tetap aman.');
+  tulisLokal([]);
+  tampilAkun();
+  toast('Catatan dipindahkan ke akunmu.');
+  muat();
+}
+$('akun-aksi').addEventListener('click', () => pengguna ? pindahkan() : bukaMasuk());
+
+/* ---------- Pengaturan ---------- */
+function tanyaReset(tampil) { $('yakin').hidden = !tampil; $('reset').hidden = tampil; }
+$('buka-atur').addEventListener('click', () => {
+  const n = riwayat.length + (pengguna ? bacaLokal().length : 0);
+  $('a-reset').textContent = !n ? 'Belum ada catatan untuk dihapus.'
+    : pengguna ? `Menghapus ${n} catatan haid di akunmu dan di browser ini. Akunmu tidak ikut terhapus.`
+    : `Menghapus ${n} catatan haid di browser ini.`;
+  $('reset').disabled = !n;
+  tanyaReset(false);
+  $('atur').showModal();
+});
+$('tutup-atur').addEventListener('click', () => $('atur').close());
+$('atur').addEventListener('click', e => { if (e.target === $('atur')) $('atur').close(); });
+$('reset').addEventListener('click', () => { tanyaReset(true); $('reset-batal').focus(); });
+$('reset-batal').addEventListener('click', () => tanyaReset(false));
+$('reset-ya').addEventListener('click', async () => {
+  $('reset-ya').disabled = true;
+  const lama = riwayat, lokal = bacaLokal(), pemilik = pengguna?.id;
+  let ok = true;
+  if (pengguna) ok = !(await db.from('siklus').delete().not('id', 'is', null)).error; // RLS membatasi ke milik sendiri.
+  if (ok) ok = tulisLokal([]);
+  if (!pengguna) ingat(LEWATI, '1'); // Tetap di halaman ini, jangan lompat ke layar masuk.
+  $('reset-ya').disabled = false;
+  $('atur').close();
+  if (!ok) return toast('Gagal menghapus. Periksa koneksi lalu coba lagi.');
+  baruSelesai = null;
+  $('form').reset();
+  perbarui();
+  tampilAkun();
+  toast('Semua catatan dihapus.', async () => {
+    if (pengguna?.id !== pemilik) return false;
+    const pulih = pemilik ? await tambah(lama) : true;
+    const aman = tulisLokal(lokal);
+    tampilAkun();
+    return pulih && aman;
+  });
+  muat();
+});
+$('a-aksi').addEventListener('click', async () => {
+  if (!pengguna) return bukaMasuk();
+  const { error } = await db.auth.signOut({ scope: 'local' });
+  $('atur').close();
+  if (error) return toast('Gagal keluar. Coba lagi.');
+  keLayar('masuk');
+});
+
 if (db) {
-  $('akun').hidden = false;
   if (/error_code=/.test(location.hash)) {
-    toast('Link masuk tidak berlaku atau sudah kedaluwarsa. Minta link baru.');
+    mintaMasuk = true;
     history.replaceState(null, '', location.pathname);
-  }
-  db.auth.onAuthStateChange((_, sesi) => {
+    keLayar('masuk');
+    pesanMasuk('Link tidak berlaku atau sudah kedaluwarsa. Minta link baru.');
+  } else keLayar('masuk');
+
+  db.auth.onAuthStateChange((kejadian, sesi) => {
     const lama = pengguna?.id;
     pengguna = sesi?.user || null;
+    if (kejadian === 'PASSWORD_RECOVERY') { keLayar('baru'); tampilAkun(); }
     if (pengguna?.id === lama && lama) return;
+    if (pengguna) { mintaMasuk = false; ingat(LEWATI, null); }
     riwayat = [];
     langkah = '';
     $('catat').hidden = true;
     baruSelesai = null;
+    $('form').reset();
     perbarui();
     tampilAkun();
     // Panggilan Supabase tidak boleh ditunggu di dalam callback ini.
     setTimeout(muat);
   });
+
+  $('m-masuk').addEventListener('click', () => keLayar('masuk'));
+  $('m-daftar').addEventListener('click', () => keLayar('daftar'));
+  $('lupa').addEventListener('click', () => keLayar('lupa'));
+  $('lewati').addEventListener('click', () => { ingat(LEWATI, '1'); mintaMasuk = false; keLayar('masuk'); tampilAkun(); if (!$('layar').hidden) { $('layar').hidden = true; document.querySelector('main').hidden = false; } scrollTo(0, 0); });
+  $('lihat').addEventListener('click', () => {
+    const buka = $('sandi').type === 'password';
+    $('sandi').type = buka ? 'text' : 'password';
+    $('lihat').textContent = buka ? 'Tutup' : 'Lihat';
+    $('lihat').setAttribute('aria-pressed', buka);
+  });
+
   $('masuk').addEventListener('submit', async e => {
     e.preventDefault();
+    if ($('kirim').disabled) return;
+    const l = layar, email = $('email').value.trim(), password = $('sandi').value;
+    pesanMasuk();
+    if (l !== 'baru' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return pesanMasuk('Isi alamat email yang benar.');
+    if (l !== 'lupa' && !password) return pesanMasuk('Isi kata sandinya.');
+    if ((l === 'daftar' || l === 'baru') && password.length < 8) return pesanMasuk('Kata sandi minimal 8 karakter.');
+    const kembali = location.origin + location.pathname;
     $('kirim').disabled = true;
-    const email = $('email').value.trim();
-    const { error } = await db.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+    const { data, error } = l === 'masuk' ? await db.auth.signInWithPassword({ email, password })
+      : l === 'daftar' ? await db.auth.signUp({ email, password, options: { emailRedirectTo: kembali } })
+      : l === 'lupa' ? await db.auth.resetPasswordForEmail(email, { redirectTo: kembali })
+      : await db.auth.updateUser({ password });
     $('kirim').disabled = false;
-    $('akun-ket').textContent = !error ? `Link masuk dikirim ke ${email}. Buka email itu di perangkat ini.`
-      : error.status === 429 ? 'Terlalu banyak permintaan. Tunggu beberapa saat lalu coba lagi.'
-      : 'Link gagal dikirim. Periksa alamat email lalu coba lagi.';
-  });
-  $('keluar').addEventListener('click', async () => {
-    const { error } = await db.auth.signOut({ scope: 'local' });
-    if (error) toast('Gagal keluar. Coba lagi.');
-  });
-  $('pindah').addEventListener('click', async () => {
-    $('pindah').disabled = true;
-    const ok = await tambah(bacaLokal());
-    $('pindah').disabled = false;
-    if (!ok) return toast(berjalan() && bacaLokal().some(x => !x.selesai) ? 'Akunmu masih punya haid yang berlangsung. Catat sucinya dulu, lalu coba lagi.' : 'Gagal memindahkan. Catatan di browser ini tetap aman.');
-    tulisLokal([]);
-    tampilAkun();
-    toast('Catatan dipindahkan ke akunmu.');
-    muat();
+    if (error) return pesanMasuk(GALAT[error.code] || 'Tidak berhasil. Periksa koneksi lalu coba lagi.');
+    $('sandi').value = '';
+    if (l === 'lupa') return pesanMasuk('', `Kalau ${email} terdaftar, link untuk membuat kata sandi baru sudah dikirim.`);
+    if (l === 'daftar' && !data.session) return pesanMasuk('', `Hampir selesai. Buka link konfirmasi yang dikirim ke ${email}, lalu masuk.`);
+    if (l === 'baru') { keLayar('masuk'); tampilAkun(); }
+    toast(l === 'baru' ? 'Kata sandi baru tersimpan.' : l === 'daftar' ? 'Akunmu sudah jadi. Selamat datang!' : 'Berhasil masuk.');
   });
 }
 
 perbarui();
-if (!db) muat(); // Bila memakai Supabase, status masuk yang memicu pemuatan.
+if (!db) { tampilAkun(); muat(); } // Bila memakai Supabase, status masuk yang memicu pemuatan.
 }

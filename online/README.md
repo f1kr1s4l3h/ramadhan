@@ -13,6 +13,7 @@ Situs statis (HTML, CSS, JavaScript) di Vercel, dengan login dan riwayat di Supa
 ## 3. Hubungkan alamatnya
 Di Supabase buka **Authentication > URL Configuration**, isi **Site URL** dan **Redirect URLs** dengan alamat Vercel (contoh `https://nama-proyek.vercel.app/`).
 
-## 4. Email login
-Email bawaan Supabase hanya untuk uji coba: jumlahnya sangat terbatas dan hanya terkirim ke anggota tim proyek.
-Sebelum dipakai umum, pasang SMTP sendiri di pengaturan email **Authentication**.
+## 4. Login
+Pengguna mendaftar dengan email dan kata sandi. Di Supabase buka **Authentication > Sign In / Providers > Email**:
+- Tanpa SMTP: matikan **Confirm email**, supaya orang bisa langsung masuk setelah mendaftar.
+- Dengan SMTP sendiri: nyalakan **Confirm email**. "Lupa kata sandi" juga baru berfungsi untuk semua orang setelah SMTP dipasang.
