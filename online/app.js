@@ -7,17 +7,22 @@ const BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov'
 const keMs = (tgl, jam = '00:00') => Date.parse(`${tgl}T${jam}:00Z`);
 const keTgl = ms => new Date(ms).toISOString().slice(0, 10);
 const jamMs = jam => { const [h, m] = jam.split(':'); return h * JAM + m * 6e4; };
+const jamTeks = ms => new Date(ms).toISOString().slice(11, 16);
 const awalHari = ms => Math.floor(ms / HARI) * HARI;
 const fmt = (ms, tahun = true) => {
   const d = new Date(ms);
   return `${String(d.getUTCDate()).padStart(2, '0')} ${BULAN[d.getUTCMonth()]}${tahun ? ' ' + d.getUTCFullYear() : ''}`;
 };
 
+const waktu = ms => `${fmt(ms)} ${jamTeks(ms)}`;
+// Jam dinding pengguna saat ini, dalam bentuk yang sama dengan isian formulir.
+const kini = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()); };
+
 /* Aturan: puasa satu hari batal bila haid menyentuh rentang Subuh–Maghrib.
    Haid dihitung maksimal 15 x 24 jam; sisanya istihadhah. Di bawah 24 jam bukan haid. */
-function hitung(mulai, selesai, subuh, maghrib) {
+function hitung(mulai, selesai, subuh, maghrib, berjalan = false) {
   const lama = selesai - mulai;
-  const status = lama < HARI ? 'kurang' : lama > MAKS ? 'lebih' : 'normal';
+  const status = lama < HARI && !berjalan ? 'kurang' : lama > MAKS ? 'lebih' : 'normal';
   const akhirHaid = status === 'kurang' ? mulai : Math.min(selesai, mulai + MAKS);
   const hari = [];
   for (let d = awalHari(mulai); d <= selesai; d += HARI) {
@@ -42,12 +47,14 @@ function hitung(mulai, selesai, subuh, maghrib) {
 
 /* ---------- Formulir & hasil ---------- */
 const LABEL_STATUS = { normal: 'Haid Normal (≤ 15 Hari)', lebih: 'Melebihi 15 Hari (Istihadhah)', kurang: 'Kurang dari 24 Jam (Bukan Haid)' };
-let hasil = null;
+const PENDEK = { haid: 'Haid', suci: 'Suci', isti: 'Istihadhah' };
+let hasil = null, mode = 'catat', baruSelesai = null;
 
 function periksa() {
   const v = ['tgl-mulai', 'jam-mulai', 'tgl-selesai', 'jam-selesai', 'subuh', 'maghrib'].map(i => $(i).value);
   if (v.some(x => !x)) return { kosong: true, galat: 'Lengkapi semua tanggal dan jam terlebih dahulu.' };
   const mulai = keMs(v[0], v[1]), selesai = keMs(v[2], v[3]), subuh = jamMs(v[4]), maghrib = jamMs(v[5]);
+  if (![mulai, selesai].every(Number.isFinite)) return { galat: 'Tanggal atau jamnya tidak valid. Periksa lagi.' };
   if (selesai <= mulai) return { galat: 'Waktu suci harus setelah waktu mulai menstruasi.' };
   if (selesai - mulai > 60 * HARI) return { galat: 'Rentangnya lebih dari 60 hari. Periksa lagi tanggalnya.' };
   if (subuh >= maghrib) return { galat: 'Jam Subuh harus lebih awal dari jam Maghrib.' };
@@ -60,7 +67,7 @@ function perbarui(tegas = false) {
   $('error').hidden = !r.galat || (r.kosong && !tegas);
   $('error').textContent = r.galat || '';
   $('simpan').disabled = !hasil;
-  $('hasil').hidden = !hasil;
+  $('hasil').hidden = !hasil || (mode === 'catat' && !baruSelesai);
 
   const selisih = (keMs($('tgl-selesai').value) - keMs($('tgl-mulai').value)) / HARI;
   document.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.days === selisih));
@@ -91,7 +98,7 @@ function perbarui(tegas = false) {
       : 'Segera mandi wajib & berniat puasa Ramadan sebelum terbit fajar.';
   }
   $('hari').innerHTML = r.hari.map((x, i) =>
-    `<li class="${x.jenis}"><div><b>H-${i + 1}</b><span>${fmt(x.tgl, false)}</span></div>${x.ket}</li>`).join('');
+    `<li class="${x.jenis}"><div><b>H-${i + 1}</b><span>${fmt(x.tgl, false)}</span></div><span class="panjang">${x.ket}</span><span class="pendek">${PENDEK[x.jenis]}</span></li>`).join('');
 }
 
 $('form').addEventListener('input', () => perbarui());
@@ -132,8 +139,9 @@ const bacaLokal = () => { try { const s = JSON.parse(localStorage.getItem(KUNCI)
 const tulisLokal = x => { try { localStorage.setItem(KUNCI, JSON.stringify(x)); return true; } catch { return false; } };
 
 // Kolom waktu di database tanpa zona, sama seperti jam yang diisi pengguna.
-const keBaris = x => ({ ...x, mulai: new Date(x.mulai).toISOString().slice(0, 19), selesai: new Date(x.selesai).toISOString().slice(0, 19) });
-const dariBaris = x => ({ ...x, mulai: Date.parse(x.mulai + 'Z'), selesai: Date.parse(x.selesai + 'Z') });
+const keTeks = ms => ms == null ? null : new Date(ms).toISOString().slice(0, 19);
+const keBaris = x => ({ ...x, mulai: keTeks(x.mulai), selesai: keTeks(x.selesai) });
+const dariBaris = x => ({ ...x, mulai: Date.parse(x.mulai + 'Z'), selesai: x.selesai && Date.parse(x.selesai + 'Z') });
 
 async function muat() {
   const milik = pengguna?.id;
@@ -150,6 +158,12 @@ async function tambah(daftar) {
   const { error } = await db.from('siklus').upsert(daftar.map(keBaris), { onConflict: 'id', ignoreDuplicates: true });
   return !error;
 }
+async function ubah(x) {
+  if (!pengguna) return tulisLokal(bacaLokal().map(y => y.id === x.id ? x : y));
+  const { id, ...isi } = keBaris(x);
+  const { data, error } = await db.from('siklus').update(isi).eq('id', id).select('id');
+  return !error && data.length === 1;
+}
 async function buang(id) {
   if (!pengguna) return tulisLokal(bacaLokal().filter(x => x.id !== id));
   const { error } = await db.from('siklus').delete().eq('id', id);
@@ -157,20 +171,24 @@ async function buang(id) {
 }
 
 function tampilRiwayat() {
+  const tuntas = riwayat.filter(x => x.selesai), jumlah = k => tuntas.reduce((n, x) => n + +x[k], 0);
   $('jumlah').textContent = riwayat.length;
+  $('ringkas').hidden = !tuntas.length;
+  $('ringkas').textContent = `${tuntas.length} siklus selesai, total qadha ${jumlah('qadha')} hari.`;
   const pendek = { normal: 'Haid Normal', lebih: 'Istihadhah', kurang: 'Bukan Haid' };
   $('daftar').innerHTML = riwayat.map(x => `
     <article class="card item">
       <div>
-        <div class="title"><h3>${aman(x.label)}</h3><span class="badge mini${x.status === 'normal' ? '' : ' alert'}">${pendek[x.status] || ''}</span></div>
-        <p class="span">${fmt(x.mulai)} – ${fmt(x.selesai)}</p>
+        <div class="title"><h3>${aman(x.label)}</h3><span class="badge mini${x.selesai && x.status === 'normal' ? '' : ' alert'}">${x.selesai ? pendek[x.status] || '' : 'Sedang Berlangsung'}</span></div>
+        <p class="span">${waktu(x.mulai)} –${x.selesai ? ' ' + waktu(x.selesai) : ' sekarang'}</p>
       </div>
       <div class="nums">
-        <div><span class="small">Durasi</span><b class="red">${+x.total} Hari</b></div>
-        <div><span class="small">Qadha</span><b>${+x.qadha} Hari</b></div>
+        ${x.selesai ? `<div><span class="small">Durasi</span><b class="red">${x.status === 'kurang' ? '&lt; 1' : +x.total} Hari</b></div>
+        <div><span class="small">Qadha</span><b>${+x.qadha} Hari</b></div>` : ''}
         <button type="button" class="trash" data-id="${aman(x.id)}" aria-label="Hapus catatan ${aman(x.label)}"><img src="assets/hapus.svg" alt=""></button>
       </div>
-    </article>`).join('') || '<p class="empty muted">Belum ada catatan. Isi jadwal lalu tekan “Simpan ke Riwayat”.</p>';
+    </article>`).join('') || '<p class="empty muted">Belum ada catatan. Tekan “Catat Mulai Haid” saat haidmu dimulai.</p>';
+  tampilCatat();
 }
 
 let waktuToast, urungkan;
@@ -210,6 +228,127 @@ $('daftar').addEventListener('click', async e => {
   if (ok) muat();
 });
 
+/* ---------- Catat haid: mulai -> suci ---------- */
+const JADWAL = 'jadwal-puasa';
+try { const [a, b] = JSON.parse(localStorage.getItem(JADWAL)) || []; if (a && b) { $('subuh').value = a; $('maghrib').value = b; } } catch {}
+const berjalan = () => riwayat.find(x => !x.selesai);
+let langkah = '', sibuk = false, disentuh = false;
+
+function isiWaktu(ms) { $('c-tgl').value = keTgl(ms); $('c-jam').value = jamTeks(ms); }
+
+function keLangkah(baru, ms = kini()) {
+  langkah = baru;
+  disentuh = false;
+  const selesai = baru === 'selesai', ganti = baru === 'ubah';
+  $(selesai ? 'c-kanan' : 'c-kiri').append($('c-isian'));
+  $('c-nanti').hidden = selesai;
+  $('c-berjalan').hidden = !selesai;
+  $('c-judul').textContent = selesai ? 'Haid Sedang Berlangsung' : ganti ? 'Ubah Waktu Mulai' : 'Catat Hari Pertama Haid';
+  $('c-ket').textContent = selesai ? 'Sudah suci? Isi tanggal dan jamnya, lalu lamanya dihitung dan disimpan otomatis.'
+    : ganti ? 'Perbaiki tanggal atau jam mulai haidmu.' : 'Isi tanggal dan jam saat darah pertama kali keluar.';
+  $('c-l-tgl').textContent = selesai ? 'Tanggal Suci' : 'Tanggal Mulai';
+  $('c-l-jam').textContent = selesai ? 'Jam Suci' : 'Jam Mulai';
+  $('c-ok').textContent = selesai ? 'Catat Sudah Suci' : ganti ? 'Simpan Perubahan' : 'Catat Mulai Haid';
+  $('c-ubah').hidden = !selesai;
+  $('c-batal').hidden = !ganti;
+  $('c-batal').textContent = 'Batal';
+  $('c-galat').hidden = true;
+  isiWaktu(ms);
+}
+
+function tampilCatat() {
+  const x = berjalan();
+  $('catat').hidden = mode !== 'catat';
+  if (!x && langkah !== 'mulai') keLangkah('mulai');
+  if (x && (!langkah || langkah === 'mulai')) keLangkah('selesai');
+  $('c-awas').hidden = !x;
+  if (!x) return;
+  const lama = Math.max(kini() - x.mulai, 0);
+  const r = hitung(x.mulai, x.mulai + lama, jamMs($('subuh').value || '04:30'), jamMs($('maghrib').value || '18:00'), true);
+  $('c-hari').textContent = `Hari ke-${(awalHari(x.mulai + lama) - awalHari(x.mulai)) / HARI + 1}`;
+  $('c-sejak').textContent = `Sejak ${waktu(x.mulai)} (${Math.floor(lama / JAM)} jam)`;
+  $('c-qadha').textContent = `Puasa yang perlu di-qadha sejauh ini: ${r.qadha} hari.`;
+  $('c-awas').hidden = lama <= MAKS;
+  $('c-awas').textContent = 'Sudah lewat 15 hari. Darah setelah batas ini dihitung istihadhah: mandi wajib dan tetap berpuasa.';
+}
+
+function galatCatat(teks) { $('c-galat').textContent = teks; $('c-galat').hidden = false; }
+
+$('c-kini').addEventListener('click', () => isiWaktu(kini()));
+$('c-ubah').addEventListener('click', () => { keLangkah('ubah', berjalan().mulai); });
+$('c-batal').addEventListener('click', () => { keLangkah('selesai'); tampilCatat(); });
+
+$('catat').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (sibuk) return;
+  $('c-galat').hidden = true;
+  if (!$('c-tgl').value || !$('c-jam').value) return galatCatat('Isi tanggal dan jamnya terlebih dahulu.');
+  const ms = keMs($('c-tgl').value, $('c-jam').value), x = berjalan();
+  if (!Number.isFinite(ms)) return galatCatat('Tanggal atau jamnya tidak valid. Periksa lagi.');
+  if (ms > kini()) return galatCatat('Waktunya belum terjadi. Pilih waktu sekarang atau sebelumnya.');
+  if (langkah !== 'selesai' && kini() - ms > 60 * HARI) return galatCatat('Itu lebih dari 60 hari yang lalu. Untuk siklus lama, pakai tab Hitung Manual.');
+  let ok, pesan, batal;
+  sibuk = true;
+  if (langkah === 'mulai') {
+    const baru = { id: crypto.randomUUID(), label: `Haid ${fmt(ms)}`, mulai: ms, selesai: null, total: null, qadha: null, status: null };
+    ok = await tambah([baru]);
+    pesan = 'Mulai haid tercatat.'; batal = () => buang(baru.id);
+    if (ok) { baruSelesai = null; $('hasil').hidden = true; }
+  } else if (langkah === 'ubah') {
+    const label = x.label === `Haid ${fmt(x.mulai)}` ? `Haid ${fmt(ms)}` : x.label;
+    ok = await ubah({ ...x, label, mulai: ms });
+    pesan = 'Waktu mulai diperbarui.'; batal = () => ubah(x);
+    if (ok) keLangkah('selesai');
+  } else {
+    if (ms <= x.mulai) { sibuk = false; return galatCatat(`Waktu suci harus setelah waktu mulai (${waktu(x.mulai)}).`); }
+    // Pakai formulir hitung yang sama supaya hasilnya selalu sejalan.
+    $('tgl-mulai').value = keTgl(x.mulai); $('jam-mulai').value = jamTeks(x.mulai);
+    $('tgl-selesai').value = keTgl(ms); $('jam-selesai').value = jamTeks(ms);
+    const r = periksa();
+    if (r.galat) { sibuk = false; return galatCatat(r.galat); }
+    const jadi = { ...x, selesai: ms, total: r.total, qadha: r.qadha, status: r.status };
+    ok = await ubah(jadi);
+    pesan = 'Alhamdulillah, waktu suci tercatat.';
+    batal = () => { baruSelesai = null; $('hasil').hidden = true; return ubah(x); };
+    if (ok) { baruSelesai = jadi; perbarui(); $('hasil').scrollIntoView({ block: 'start' }); }
+  }
+  sibuk = false;
+  if (!ok) return galatCatat('Gagal menyimpan. Periksa koneksi lalu coba lagi.');
+  toast(pesan, batal);
+  muat();
+});
+
+function gantiMode(m) {
+  mode = m;
+  $('catat').hidden = m !== 'catat' || !langkah;
+  $('form').hidden = m === 'catat';
+  $('tab-catat').setAttribute('aria-pressed', m === 'catat');
+  $('tab-manual').setAttribute('aria-pressed', m !== 'catat');
+  if (baruSelesai) { baruSelesai = null; $('form').reset(); }
+  perbarui();
+}
+$('tab-catat').addEventListener('click', () => gantiMode('catat'));
+$('tab-manual').addEventListener('click', () => gantiMode('manual'));
+
+// Jam Subuh/Maghrib diingat, dan catatan yang baru selesai ikut dihitung ulang.
+for (const i of ['subuh', 'maghrib']) $(i).addEventListener('change', async () => {
+  if (!$('subuh').value || !$('maghrib').value) return;
+  try { localStorage.setItem(JADWAL, JSON.stringify([$('subuh').value, $('maghrib').value])); } catch {}
+  if (baruSelesai && hasil) {
+    baruSelesai = { ...baruSelesai, total: hasil.total, qadha: hasil.qadha, status: hasil.status };
+    if (!await ubah(baruSelesai)) return toast('Gagal memperbarui catatan. Periksa koneksi lalu coba lagi.');
+    muat();
+  } else tampilCatat();
+});
+setInterval(tampilCatat, 6e4);
+// Saat halaman dibuka lagi, segarkan waktunya kecuali pengguna sudah mengubahnya.
+$('c-isian').addEventListener('input', () => { disentuh = true; });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !langkah) return;
+  if (!disentuh && langkah !== 'ubah') isiWaktu(kini());
+  tampilCatat();
+});
+
 /* ---------- Akun ---------- */
 const KET_KELUAR = $('akun-ket').textContent;
 function tampilAkun() {
@@ -233,6 +372,10 @@ if (db) {
     pengguna = sesi?.user || null;
     if (pengguna?.id === lama && lama) return;
     riwayat = [];
+    langkah = '';
+    $('catat').hidden = true;
+    baruSelesai = null;
+    perbarui();
     tampilAkun();
     // Panggilan Supabase tidak boleh ditunggu di dalam callback ini.
     setTimeout(muat);
@@ -255,7 +398,7 @@ if (db) {
     $('pindah').disabled = true;
     const ok = await tambah(bacaLokal());
     $('pindah').disabled = false;
-    if (!ok) return toast('Gagal memindahkan. Catatan di browser ini tetap aman.');
+    if (!ok) return toast(berjalan() && bacaLokal().some(x => !x.selesai) ? 'Akunmu masih punya haid yang berlangsung. Catat sucinya dulu, lalu coba lagi.' : 'Gagal memindahkan. Catatan di browser ini tetap aman.');
     tulisLokal([]);
     tampilAkun();
     toast('Catatan dipindahkan ke akunmu.');
@@ -264,5 +407,5 @@ if (db) {
 }
 
 perbarui();
-muat();
+if (!db) muat(); // Bila memakai Supabase, status masuk yang memicu pemuatan.
 }

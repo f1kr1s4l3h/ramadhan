@@ -3,7 +3,7 @@
 Situs statis (HTML, CSS, JavaScript) di Vercel, dengan login dan riwayat di Supabase.
 
 ## 1. Supabase
-1. Buat proyek baru, lalu jalankan isi `supabase/schema.sql` di **SQL Editor**.
+1. Buat proyek baru, lalu jalankan isi `supabase/schema.sql` lalu `supabase/02_catat_berjalan.sql` di **SQL Editor**.
 2. Salin **Project URL** dan kunci **publishable** ke `config.js`. Jangan pakai kunci `secret` / `service_role`.
 
 ## 2. Vercel

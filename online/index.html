@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kalkulator Haid & Qadha Ramadan</title>
 <meta name="description" content="Hitung lama haid, jumlah puasa Ramadan yang wajib di-qadha, dan tanggal mulai puasa kembali.">
+<meta name="theme-color" content="#f7f3ed">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@700&family=Manrope:wght@400;500;600&family=Red+Hat+Mono:wght@500;600&display=swap">
@@ -66,7 +67,7 @@ form.card{display:grid;gap:24px;padding:32px}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .field{display:grid;gap:4px;position:relative}
 .field input{width:100%;height:42px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
-.field input:not([type=text]){font-family:var(--mono);font-weight:500}
+.field input:is([type=date],[type=time]){font-family:var(--mono);font-weight:500}
 .field input[type=time]{padding-left:40px}
 .field img{position:absolute;left:12px;bottom:13px;pointer-events:none}
 .form-foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;padding-top:16px;border-top:1px solid var(--line)}
@@ -80,6 +81,20 @@ form.card{display:grid;gap:24px;padding:32px}
 .btn.save:hover,.btn.go:hover{filter:brightness(.9)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .error{padding:10px 16px;border-radius:8px;background:var(--alert-soft);color:var(--alert);font-weight:600}
+
+/* Catat haid */
+.mulai-sini{display:grid;gap:16px}
+.tabs{display:flex;gap:4px;width:max-content;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.tabs button{min-height:40px;padding:8px 20px;border:0;border-radius:8px;background:none;color:var(--muted);font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+#catat{display:grid;gap:24px;padding:32px}
+#catat>.error{margin:0}
+.catat-head{display:grid;gap:4px}
+#c-berjalan{display:grid;gap:4px}
+#c-berjalan .big{font-size:36px;line-height:44px}
+#c-isian{display:grid;gap:12px;justify-items:start}
+#c-isian .fields{width:100%}
+#c-isian .chip{background:var(--card)}
 
 /* Hasil */
 #hasil{scroll-margin-top:16px}
@@ -98,6 +113,7 @@ form.card{display:grid;gap:24px;padding:32px}
 .days li.suci{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-ink)}
 .days li.isti{border-color:var(--alert);background:var(--card);color:var(--alert)}
 .days div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:4px}
+.days .pendek{display:none}
 .days b{font:600 12px/16px var(--mono)}
 .basis{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 .basis label{display:flex;align-items:center;gap:6px}
@@ -133,22 +149,67 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
   .metric{justify-content:start}
 }
 @media(max-width:600px){
+  h1,h2{font-size:22px;line-height:27px}
   .wrap{padding:16px}
-  main{padding-block:24px!important}
+  main{gap:28px;padding-block:16px!important}
+  section{gap:12px}
   form.card,.card{padding:16px}
-  .form-head{flex-wrap:wrap}
-  .preset{width:100%}
-  .chip,.time .chip{min-height:36px}
-  .field input,.form-foot .field input{height:44px;font-size:16px}
-  .field img{bottom:14px}
-  .form-foot .field,.actions,.actions .btn{flex:1 1 100%;max-width:none}
-  .btn{min-height:44px}
-  .days{grid-template-columns:repeat(2,minmax(0,1fr))}
+  form.card{gap:16px}
+  .brand{gap:12px;align-items:flex-start}
+  .top .badge{margin-left:52px}
+
+  .form-head{flex-wrap:wrap;gap:16px}
+  .preset{width:100%;gap:8px}
+  .preset .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .preset .ket{display:none}
+  .chip{justify-content:center;min-height:44px;padding:4px}
+  .pair{gap:12px}
+  .panel{gap:12px;padding:12px}
+  .fields{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:8px}
+  .time{display:grid;align-items:stretch;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+  .time .small{grid-column:1/-1;grid-row:1;margin:0}
+  .time .chip{grid-row:2;flex-direction:column;gap:2px;min-height:48px;padding:6px 4px;border-radius:10px}
+
+  .field input,.field input[type=time],.form-foot .field input{height:46px;padding:0 12px;font-size:16px;-webkit-appearance:none;appearance:none}
+  .field input::-webkit-date-and-time-value{text-align:left}
+  .field img{display:none}
+  /* Seluruh kolom bisa diketuk untuk membuka pemilih tanggal/jam. */
+  .field input::-webkit-calendar-picker-indicator,.basis input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0}
+  .form-foot .field,.actions{flex:1 1 100%;max-width:none}
+  .btn{min-height:46px;padding-inline:12px}
+  .mulai-sini{gap:12px}
+  .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .tabs button{min-height:44px;padding:8px}
+  #catat{gap:16px;padding:16px}
+  #c-isian .chip{padding:4px 14px}
+  #catat .actions .btn{flex:1 1 40%}
+  #catat .actions .go{flex-basis:100%}
+  .form-foot .actions{display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .form-foot .go{grid-column:1/-1;order:-1}
+
+  .three{gap:12px}
+  #hasil .three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .utama{grid-column:1/-1;order:-1}
+  .utama .big{font-size:36px;line-height:42px}
+  .big small{display:block}
+  .days{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+  .days li{min-height:0;padding:7px 6px;text-align:center;letter-spacing:0}
+  .days div{flex-direction:column;margin-bottom:2px}
+  .days .panjang{display:none}
+  .days .pendek{display:block;font-weight:600}
+  .basis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .basis>span{grid-column:1/-1}
+  .basis label{display:grid;gap:4px;position:relative}
+  .basis input{width:100%;height:44px;padding:0 12px;border-radius:8px;font-size:16px;-webkit-appearance:none;appearance:none}
+
+  .akun-form .field,.akun-form .btn{flex:1 1 100%;max-width:none}
   .item{flex-wrap:wrap}
-  .nums{width:100%;text-align:left}
+  .nums{width:100%;gap:24px;text-align:left}
   .trash{width:44px;height:44px;margin-left:auto}
+  .tip{gap:4px;padding:16px}
+  footer{margin-top:0}
 }
-@media(max-width:380px){.fields{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){.fields{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -168,10 +229,51 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
 </header>
 
 <main class="wrap">
-  <form class="card" id="form" novalidate>
+  <div class="mulai-sini">
+  <div class="tabs" role="group" aria-label="Pilih cara mencatat">
+    <button type="button" id="tab-catat" aria-pressed="true">Catat Haid</button>
+    <button type="button" id="tab-manual" aria-pressed="false">Hitung Manual</button>
+  </div>
+
+  <form class="card" id="catat" novalidate hidden>
+    <div class="catat-head">
+      <h2 id="c-judul"></h2>
+      <p class="muted" id="c-ket"></p>
+    </div>
+    <div class="pair">
+      <div class="panel" id="c-kiri">
+        <h3><img src="assets/tetes.svg" alt="">Mulai Menstruasi</h3>
+        <div id="c-berjalan" hidden>
+          <p class="big red" id="c-hari"></p>
+          <p class="muted" id="c-sejak"></p>
+          <p class="muted" id="c-qadha"></p>
+        </div>
+      </div>
+      <div class="panel" id="c-kanan">
+        <h3><img src="assets/teratai.svg" alt="">Selesai (Suci &amp; Mandi Wajib)</h3>
+        <p class="muted" id="c-nanti">Belum perlu diisi. Saat darah sudah berhenti, buka lagi halaman ini lalu catat tanggal dan jam sucinya di sini.</p>
+      </div>
+      <div id="c-isian">
+        <div class="fields">
+          <label class="field"><span class="label" id="c-l-tgl"></span><input type="date" id="c-tgl" required></label>
+          <label class="field"><span class="label" id="c-l-jam"></span><input type="time" id="c-jam" required><img src="assets/jam.svg" alt=""></label>
+        </div>
+        <button type="button" class="chip" id="c-kini">Pakai waktu sekarang</button>
+      </div>
+    </div>
+    <p class="error" id="c-awas" hidden></p>
+    <p class="error" id="c-galat" role="alert" hidden></p>
+    <div class="actions">
+      <button type="submit" class="btn go" id="c-ok"></button>
+      <button type="button" class="btn plain" id="c-ubah" hidden>Ubah Waktu Mulai</button>
+      <button type="button" class="btn plain" id="c-batal" hidden></button>
+    </div>
+  </form>
+
+  <form class="card" id="form" novalidate hidden>
     <div class="row form-head">
       <div>
-        <h2>Masukkan Jadwal Haid</h2>
+        <h2>Hitung Haid yang Sudah Lewat</h2>
         <p class="muted">Pilih tanggal serta perkiraan waktu mulai dan suci untuk hasil qadha yang akurat.</p>
       </div>
       <div class="preset">
@@ -180,7 +282,7 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
           <button type="button" class="chip" data-days="5"><img src="assets/cek.svg" alt="">5 Hari</button>
           <button type="button" class="chip" data-days="7"><img src="assets/cek.svg" alt="">7 Hari</button>
           <button type="button" class="chip" data-days="10"><img src="assets/cek.svg" alt="">10 Hari</button>
-          <button type="button" class="chip" data-days="16"><img src="assets/cek.svg" alt="">16 Hari (Uji Batas)</button>
+          <button type="button" class="chip" data-days="16"><img src="assets/cek.svg" alt="">16 Hari <span class="ket">(Uji Batas)</span></button>
         </div>
       </div>
     </div>
@@ -194,9 +296,9 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
         </div>
         <div class="chips time">
           <span class="small">Patokan waktu:</span>
-          <button type="button" class="chip" data-for="jam-mulai" data-time="04:00">Sebelum Subuh (04:00)</button>
-          <button type="button" class="chip" data-for="jam-mulai" data-time="09:30">Siang Hari (09:30)</button>
-          <button type="button" class="chip" data-for="jam-mulai" data-time="18:15">Setelah Maghrib (18:15)</button>
+          <button type="button" class="chip" data-for="jam-mulai" data-time="04:00">Sebelum Subuh <span>(04:00)</span></button>
+          <button type="button" class="chip" data-for="jam-mulai" data-time="09:30">Siang Hari <span>(09:30)</span></button>
+          <button type="button" class="chip" data-for="jam-mulai" data-time="18:15">Setelah Maghrib <span>(18:15)</span></button>
         </div>
       </div>
       <div class="panel" role="group" aria-labelledby="t-selesai">
@@ -207,8 +309,8 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
         </div>
         <div class="chips time">
           <span class="small">Patokan waktu:</span>
-          <button type="button" class="chip" data-for="jam-selesai" data-time="04:00">Sebelum Subuh (04:00)</button>
-          <button type="button" class="chip" data-for="jam-selesai" data-time="07:00">Setelah Subuh (07:00)</button>
+          <button type="button" class="chip" data-for="jam-selesai" data-time="04:00">Sebelum Subuh <span>(04:00)</span></button>
+          <button type="button" class="chip" data-for="jam-selesai" data-time="07:00">Setelah Subuh <span>(07:00)</span></button>
         </div>
       </div>
     </div>
@@ -224,6 +326,7 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
       </div>
     </div>
   </form>
+  </div>
 
   <section id="hasil" hidden aria-labelledby="t-hasil">
     <div class="row">
@@ -236,7 +339,7 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
         <p class="big red"><span id="r-hari"></span> <small id="r-jam"></small></p>
         <p class="muted" id="r-rentang"></p>
       </article>
-      <article class="card metric">
+      <article class="card metric utama">
         <span class="label">Puasa Wajib Di-Qadha</span>
         <p class="big" id="r-qadha"></p>
         <p class="muted" id="r-qadha-ket"></p>
@@ -268,6 +371,7 @@ footer{margin-top:32px;background:var(--surface);border-top:1px solid var(--line
 
   <section aria-labelledby="t-riwayat">
     <div class="title"><h2 id="t-riwayat">Riwayat Siklus Ramadan</h2><span class="count" id="jumlah"></span></div>
+    <p class="muted" id="ringkas"></p>
     <div class="card akun" id="akun" hidden>
       <form id="masuk" class="akun-form">
         <label class="field"><span class="label">Simpan riwayat di akunmu</span><input type="email" id="email" autocomplete="email" placeholder="nama@email.com" required></label>
